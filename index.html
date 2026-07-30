@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🎨 画师工作台</title>
+<!-- ===== PWA：手机可安装成App ===== -->
+<meta name="theme-color" content="#ff7eb0">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="画师工作台">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<style>
+:root{
+  --bg:#fff5f8;
+  --bg2:#ffecf2;
+  --card:#ffffff;
+  --card2:#fff0f5;
+  --line:#ffd9e6;
+  --orange:#ff7eb0;
+  --orange2:#ff9ec7;
+  --orange-dim:rgba(255,126,176,.14);
+  --text:#5f4351;
+  --text2:#a5798e;
+  --text3:#c9a2b5;
+  --green:#6fc48e;
+  --red:#ff6b8a;
+  --blue:#6fa8dc;
+  --purple:#b48ad6;
+  --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  background-image:radial-gradient(circle 3px at 20px 30px,rgba(255,126,176,.16) 2px,transparent 3px),
+                   radial-gradient(circle 3px at 80px 90px,rgba(180,138,214,.13) 2px,transparent 3px),
+                   radial-gradient(circle 3px at 140px 40px,rgba(255,200,120,.16) 2px,transparent 3px),
+                   radial-gradient(ellipse 800px 400px at 80% -10%,rgba(255,126,176,.10),transparent),
+                   radial-gradient(ellipse 600px 300px at 0% 100%,rgba(180,138,214,.08),transparent);
+  background-size:160px 160px,160px 160px,160px 160px,100% 100%,100% 100%;
+  min-height:100vh;
+}
+a{color:var(--orange);text-decoration:none}
+/* ========== 布局 ========== */
+.layout{display:flex;min-height:100vh}
+.sidebar{
+  width:230px;flex-shrink:0;background:var(--bg2);
+  border-right:1px solid var(--line);
+  padding:24px 14px;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;gap:4px;
+}
+.logo{padding:0 12px 20px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.logo h1{font-size:19px;letter-spacing:1px}
+.logo h1 span{color:var(--orange)}
+.logo p{font-size:11px;color:var(--text3);margin-top:6px;letter-spacing:2px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:12px;cursor:pointer;
+  color:var(--text2);font-size:14px;transition:.2s;border:1px solid transparent;
+}
+.nav-item:hover{background:var(--orange-dim);color:var(--text)}
+.nav-item.active{background:var(--orange-dim);color:var(--orange);border-color:rgba(255,126,176,.3);font-weight:600}
+.nav-item .ico{font-size:17px}
+.side-foot{margin-top:auto;padding:14px 12px;font-size:11px;color:var(--text3);line-height:1.8;border-top:1px solid var(--line)}
+.main{flex:1;padding:28px 34px 60px;max-width:1200px;min-width:0}
+/* ========== 通用组件 ========== */
+.section{display:none;animation:fadein .35s ease}
+.section.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sec-head{margin-bottom:22px}
+.sec-head h2{font-size:24px;display:flex;align-items:center;gap:10px}
+.sec-head p{color:var(--text2);font-size:13px;margin-top:6px}
+.card{
+  background:var(--card);border:1.5px solid var(--line);
+  border-radius:var(--radius);padding:20px;position:relative;
+  box-shadow:0 6px 18px rgba(255,158,199,.14);
+}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;background:var(--card2);color:var(--text2);border:1px solid var(--line)}
+.tag.orange{background:var(--orange-dim);color:var(--orange);border-color:rgba(255,126,176,.3)}
+.tag.red{background:rgba(255,107,138,.12);color:var(--red);border-color:rgba(255,107,138,.3)}
+.tag.green{background:rgba(125,201,143,.12);color:var(--green);border-color:rgba(125,201,143,.3)}
+.tag.blue{background:rgba(127,181,224,.12);color:var(--blue);border-color:rgba(127,181,224,.3)}
+.tag.purple{background:rgba(195,155,224,.12);color:var(--purple);border-color:rgba(195,155,224,.3)}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 18px;border-radius:12px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#ff7eb0,#ff5f9e);color:#fff;
+  font-size:13px;font-weight:600;transition:.2s;font-family:inherit;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(255,126,176,.35)}
+.btn.ghost{background:transparent;border:1px dashed var(--line);color:var(--text2)}
+.btn.ghost:hover{border-color:var(--orange);color:var(--orange);box-shadow:none}
+.bar{height:8px;background:var(--card2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ff7eb0,#ff9ec7)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--text3);font-weight:600;font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,126,176,.03)}
+.hint{font-size:12px;color:var(--text3);line-height:1.7}
+input,select{
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;
+  padding:10px 14px;color:var(--text);font-size:13px;font-family:inherit;outline:none;
+}
+input:focus{border-color:var(--orange)}
+/* ========== 素材银行 ========== */
+.bank-card{position:relative;cursor:pointer;transition:.2s;overflow:hidden}
+.bank-card:hover{border-color:rgba(255,126,176,.4);transform:translateY(-3px)}
+.bank-card .big{font-size:34px;margin-bottom:10px}
+.bank-card h3{font-size:16px;margin-bottom:6px}
+.bank-card p{font-size:12px;color:var(--text2);line-height:1.6}
+.bank-card .new{position:absolute;top:14px;right:14px}
+.week-row{display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.week-row:last-child{border-bottom:none}
+/* ========== 任务看板 ========== */
+.stat-card{text-align:center;padding:18px}
+.stat-card .num{font-size:30px;font-weight:700;color:var(--orange)}
+.stat-card .lb{font-size:12px;color:var(--text2);margin-top:4px}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.kb-col{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-height:200px}
+.kb-col h4{font-size:13px;color:var(--text2);margin-bottom:12px;display:flex;justify-content:space-between}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;transition:.2s}
+.task:hover{border-color:rgba(255,126,176,.4)}
+.task.warn{border-color:rgba(255,107,138,.5);background:rgba(255,107,138,.06)}
+.task h5{font-size:14px;margin-bottom:8px}
+.task .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.task .ddl{font-size:11px;color:var(--text3);margin-top:8px}
+.task.warn .ddl{color:var(--red);font-weight:600}
+/* ========== 监督进度 ========== */
+.remind-card{border-left:3px solid var(--orange)}
+.remind-card h3{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.remind-card .bubble{background:var(--bg2);border-radius:12px;padding:14px;font-size:13px;line-height:1.8;color:var(--text2);margin-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.cal .d{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:12px;background:var(--bg2);color:var(--text3);border:1px solid var(--line)}
+.cal .d.hit{background:var(--orange-dim);color:var(--orange);border-color:rgba(255,126,176,.4);font-weight:700}
+.cal .d.today{outline:2px solid var(--orange)}
+.cal .wk{aspect-ratio:auto;background:none;border:none;color:var(--text3);font-size:11px;padding:4px 0}
+/* ========== 热点 ========== */
+.hot-item{display:flex;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:flex-start}
+.hot-item:last-child{border-bottom:none}
+.hot-rank{width:28px;height:28px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);color:var(--text3);font-weight:700;font-size:13px}
+.hot-item:nth-child(1) .hot-rank,.hot-item:nth-child(2) .hot-rank,.hot-item:nth-child(3) .hot-rank{background:var(--orange-dim);color:var(--orange)}
+.hot-body h5{font-size:14px;margin-bottom:6px}
+.hot-body p{font-size:12px;color:var(--text2);line-height:1.7}
+.heat{font-size:11px;color:var(--orange);white-space:nowrap;margin-left:auto}
+/* ========== 视频分析 ========== */
+.tpl-item{padding:12px 14px;background:var(--bg2);border-radius:12px;margin-bottom:10px;font-size:13px;border:1px solid var(--line)}
+.tpl-item b{color:var(--orange2)}
+.tpl-item p{color:var(--text2);font-size:12px;margin-top:5px;line-height:1.6}
+/* ========== 存钱罐 ========== */
+.piggy-hero{
+  display:flex;align-items:center;gap:26px;padding:28px;
+  background:linear-gradient(135deg,rgba(255,126,176,.14),rgba(255,126,176,.04));
+  border:1px solid rgba(255,126,176,.3);
+}
+.piggy-ico{font-size:64px;filter:drop-shadow(0 6px 16px rgba(255,126,176,.4))}
+.piggy-hero .lb{font-size:13px;color:var(--text2);letter-spacing:2px}
+.piggy-hero .money{font-size:40px;font-weight:800;color:var(--orange);margin-top:4px;font-variant-numeric:tabular-nums}
+.piggy-hero .sub{font-size:12px;color:var(--text3);margin-top:6px}
+.donut-wrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.donut{
+  width:150px;height:150px;border-radius:50%;flex-shrink:0;position:relative;
+  background:conic-gradient(#ff7eb0 0 40%, #6fc48e 40% 65%, #6fa8dc 65% 88%, #b48ad6 88% 100%);
+}
+.donut::after{content:"";position:absolute;inset:22%;border-radius:50%;background:var(--card)}
+.donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;font-size:11px;color:var(--text2)}
+.donut .center b{font-size:16px;color:var(--text)}
+.legend{display:flex;flex-direction:column;gap:10px;font-size:13px}
+.legend .li{display:flex;align-items:center;gap:8px;color:var(--text2)}
+.legend .dot{width:10px;height:10px;border-radius:3px}
+.goal-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+/* ========== 灵感 ========== */
+.insp-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.insp-tools input{flex:1;min-width:200px}
+.filter-tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.filter-tags .tag{cursor:pointer;padding:6px 14px;font-size:12px}
+.filter-tags .tag.on{background:var(--orange-dim);color:var(--orange);border-color:rgba(255,126,176,.4)}
+.masonry{column-count:3;column-gap:14px}
+.insp-card{
+  break-inside:avoid;margin-bottom:14px;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);padding:18px;transition:.2s;
+}
+.insp-card:hover{border-color:rgba(255,126,176,.4);transform:translateY(-2px)}
+.insp-card .txt{font-size:13px;line-height:1.8;margin:10px 0}
+.insp-card .src{font-size:11px;color:var(--text3);display:flex;justify-content:space-between}
+.today-insp{background:linear-gradient(135deg,rgba(255,126,176,.1),transparent);border-color:rgba(255,126,176,.25);margin-bottom:18px}
+.today-insp h3{font-size:15px;margin-bottom:12px}
+/* ========== 作品画廊 ========== */
+.gal-stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.gal-stats .card{flex:1;min-width:140px;text-align:center;padding:16px}
+.gal-grid{column-count:3;column-gap:14px}
+.gal-card{
+  break-inside:avoid;margin-bottom:14px;background:var(--card);
+  border:1.5px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;transition:.2s;
+}
+.gal-card:hover{border-color:rgba(255,126,176,.45);transform:translateY(-3px);box-shadow:0 10px 26px rgba(255,158,199,.25)}
+.gal-img{
+  width:100%;aspect-ratio:4/3;object-fit:cover;display:block;
+  background:var(--bg2);
+}
+.gal-ph{
+  width:100%;aspect-ratio:4/3;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;font-size:36px;
+  background:linear-gradient(135deg,rgba(255,126,176,.14),rgba(180,138,214,.12));
+  color:var(--text3);
+}
+.gal-ph small{font-size:11px}
+.gal-body{padding:14px 16px 16px}
+.gal-body h5{font-size:14px;margin-bottom:8px}
+.gal-body .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gal-body .note{font-size:12px;color:var(--text2);line-height:1.7;margin-top:8px}
+.gal-body .date{font-size:11px;color:var(--text3);margin-left:auto}
+.gal-empty{
+  border:2px dashed var(--line);border-radius:var(--radius);
+  padding:40px 20px;text-align:center;color:var(--text3);font-size:13px;line-height:2;
+  background:rgba(255,255,255,.5);
+}
+/* ========== 弹窗 ========== */
+.modal-mask{
+  display:none;position:fixed;inset:0;z-index:100;
+  background:rgba(95,67,81,.45);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:20px;
+}
+.modal-mask.show{display:flex;animation:fadein .25s ease}
+.modal{
+  background:var(--card);border-radius:22px;width:100%;max-width:440px;
+  max-height:85vh;overflow-y:auto;padding:24px;position:relative;
+  box-shadow:0 20px 60px rgba(255,126,176,.3);animation:modalIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.92) translateY(20px)}to{opacity:1;transform:none}}
+.modal h3{font-size:18px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.modal .close{
+  position:absolute;top:16px;right:16px;width:32px;height:32px;
+  border-radius:10px;border:none;background:var(--bg2);cursor:pointer;
+  font-size:18px;color:var(--text2);display:flex;align-items:center;justify-content:center;
+}
+.modal .close:hover{background:var(--orange-dim);color:var(--orange)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px;font-weight:600}
+.form-group label .req{color:var(--red)}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:11px 14px;color:var(--text);font-size:14px;font-family:inherit;outline:none;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--orange)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions .btn{flex:1;justify-content:center;padding:12px}
+.img-preview{
+  width:100%;aspect-ratio:4/3;border-radius:14px;object-fit:cover;
+  border:2px dashed var(--line);background:var(--bg2);display:flex;
+  align-items:center;justify-content:center;color:var(--text3);font-size:13px;
+  cursor:pointer;overflow:hidden;position:relative;
+}
+.img-preview img{width:100%;height:100%;object-fit:cover}
+.task-actions{display:flex;gap:6px;margin-top:10px}
+.task-actions button{
+  padding:5px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--text2);font-size:11px;cursor:pointer;font-family:inherit;
+}
+.task-actions button:hover{border-color:var(--orange);color:var(--orange)}
+.task-actions button.del:hover{border-color:var(--red);color:var(--red)}
+.task-actions button.done:hover{border-color:var(--green);color:var(--green)}
+.gal-card{position:relative}
+.gal-card .gal-del{
+  position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;
+  background:rgba(255,255,255,.9);border:none;cursor:pointer;font-size:14px;
+  color:var(--text3);display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:.2s;z-index:2;
+}
+.gal-card:hover .gal-del{opacity:1}
+.gal-card .gal-del:hover{background:var(--red);color:#fff}
+/* ========== 响应式 ========== */
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{flex-direction:column}
+  .sidebar{
+    width:100%;height:auto;position:sticky;top:0;z-index:50;
+    flex-direction:row;overflow-x:auto;padding:10px 12px;gap:6px;
+    border-right:none;border-bottom:1px solid var(--line);
+  }
+  .logo{display:none}
+  .side-foot{display:none}
+  .nav-item{flex-shrink:0;padding:8px 12px;font-size:13px}
+  .main{padding:18px 14px 50px}
+  /* 关键改动：g2/g4 在手机端单列横屏铺满；g3 保持 2 列紧凑 */
+  .g4,.g2{grid-template-columns:1fr;gap:14px}
+  .g3{grid-template-columns:repeat(2,1fr);gap:12px}
+  .kanban{grid-template-columns:1fr}
+  .masonry{column-count:1}
+  .gal-grid{column-count:1}
+  .piggy-hero{flex-direction:column;text-align:center;gap:10px}
+  .sec-head h2{font-size:20px;flex-wrap:wrap}
+  .sec-head h2 button{margin-left:0!important;margin-top:8px}
+  .donut-wrap{flex-direction:column;text-align:center;align-items:center}
+  .form-row{flex-direction:column}
+  .task-actions{flex-wrap:wrap}
+  /* 卡片内部保持横向 flex 布局 */
+  .hot-item{flex-direction:row;align-items:flex-start;gap:12px}
+  .hot-body{flex:1;min-width:0}
+  .hot-body h5{white-space:normal;line-height:1.4}
+  .hot-rank{flex-shrink:0}
+  .heat{flex-shrink:0;margin-left:auto}
+  /* 让卡片内的标题文字不被挤压 */
+  .task h5{white-space:normal;line-height:1.4}
+  .card h3{white-space:normal}
+  .stat-card .num{font-size:26px}
+}
+@media (min-width:901px) and (max-width:1150px){
+  .masonry{column-count:2}
+  .gal-grid{column-count:2}
+  .g4{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
+<script>
+(function(){
+  try{
+    var beacon=new BeaconAction({
+      appkey:'0WEB06U85YBSLJNL',
+      versionCode:'1.0.0',
+      channelID:'share',
+      delay:1000,
+      sessionDuration:30*60*1000,
+      isOversea:false,
+      needReportRqdEvent:false
+    });
+    beacon.onDirectUserAction('preview_page_view',{
+      'url':location.href,
+      'referrer':document.referrer,
+      'title':document.title,
+      'sandbox_id':'d18ba9a79bb740c7b8ff362215102642'
+    });
+  }catch(e){}
+})();
+</script></head>
+<body>
+<div class="layout">
+  <!-- ===== 侧边导航 ===== -->
+  <aside class="sidebar">
+    <div class="logo" style="position:relative">
+      <h1>🍓 画师<span>工作台</span></h1>
+      <p>ARTIST STUDIO · 反拖延小基地 ✿</p>
+    </div>
+    <div class="nav-item active" data-sec="bank"><span class="ico">🎨</span>素材银行</div>
+    <div class="nav-item" data-sec="tasks"><span class="ico">📋</span>每日任务</div>
+    <div class="nav-item" data-sec="watch"><span class="ico">⏰</span>监督进度</div>
+    <div class="nav-item" data-sec="piggy"><span class="ico">💰</span>画稿存钱罐</div>
+    <div class="nav-item" data-sec="hot"><span class="ico">🔥</span>每周热点</div>
+    <div class="nav-item" data-sec="video"><span class="ico">📹</span>视频分析室</div>
+    <div class="nav-item" data-sec="insp"><span class="ico">💡</span>灵感收集箱</div>
+    <div class="nav-item" data-sec="gallery"><span class="ico">🖼️</span>作品画廊</div>
+    <div class="side-foot">
+      🧸 数据文件在工作区对应文件夹<br>
+      跟 WorkBuddy 说一句话<br>就能记任务 / 收入 / 灵感 ✨
+    </div>
+  </aside>
+
+
+  <main class="main">
+
+  <!-- ============ 1 素材银行 ============ -->
+  <section class="section active" id="sec-bank">
+    <div class="sec-head">
+      <h2>🎨 素材银行 <button class="btn ghost" style="margin-left:auto" onclick="openBankModal()">＋ 快速添加</button></h2>
+      <p>点「快速添加」直接录入素材 · 数据自动保存在手机本地</p>
+    </div>
+    <div class="grid g4">
+      <div class="card bank-card" onclick="filterBank('参考图')">
+        <span class="tag orange new" id="bankCnt0">0</span>
+        <div class="big">🖼️</div><h3>参考图库</h3>
+        <p>人体动态、场景氛围、光影参考</p>
+      </div>
+      <div class="card bank-card" onclick="filterBank('配色')">
+        <span class="tag orange new" id="bankCnt1">0</span>
+        <div class="big">🎨</div><h3>配色方案</h3>
+        <p>带色值的成套配色 + 氛围描述</p>
+      </div>
+      <div class="card bank-card" onclick="filterBank('构图')">
+        <span class="tag orange new" id="bankCnt2">0</span>
+        <div class="big">📐</div><h3>构图模板</h3>
+        <p>热门话题对应的构图思路速查</p>
+      </div>
+      <div class="card bank-card" onclick="filterBank('文案')">
+        <span class="tag orange new" id="bankCnt3">0</span>
+        <div class="big">✍️</div><h3>文案素材</h3>
+        <p>发帖标题、金句、tag 组合</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        📚 我的素材库
+        <span class="tag" id="bankFilterTag" style="display:none;cursor:pointer" onclick="filterBank('all')">✕ 清除筛选</span>
+      </h3>
+      <div id="bankList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 2 每日任务 ============ -->
+  <section class="section" id="sec-tasks">
+    <div class="sec-head">
+      <h2>📋 每日任务看板 <button class="btn" style="margin-left:auto" onclick="openTaskModal()">＋ 加任务</button></h2>
+      <p>数据来源「02_每日任务/任务总表.xlsx」· 距截稿不足 24 小时自动标红</p>
+    </div>
+    <div class="grid g3">
+      <div class="card stat-card"><div class="num" id="statTodo">0</div><div class="lb">今日待办</div></div>
+      <div class="card stat-card"><div class="num" id="statStreak">1 <span style="font-size:14px">天</span></div><div class="lb">🔥 连续打卡</div></div>
+      <div class="card stat-card"><div class="num" id="statRate">0%</div><div class="lb">本周完成率</div></div>
+    </div>
+    <div class="kanban">
+      <div class="kb-col">
+        <h4>⚪ 待开始 <span id="cntTodo">0</span></h4>
+        <div id="colTodo"></div>
+      </div>
+      <div class="kb-col">
+        <h4>🟠 进行中 <span id="cntDoing">0</span></h4>
+        <div id="colDoing"></div>
+      </div>
+      <div class="kb-col">
+        <h4>✅ 已完成 <span id="cntDone">0</span></h4>
+        <div id="colDone"></div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:14px">💡 点「＋ 加任务」直接填写，数据自动保存在手机本地。任务可标记完成或删除。</p>
+  </section>
+
+  <!-- ============ 3 监督进度 ============ -->
+  <section class="section" id="sec-watch">
+    <div class="sec-head">
+      <h2>⏰ 监督进度中心</h2>
+      <p>温柔监工已上岗：早上推你一把，晚上给你摸摸头。记录见「03_监督进度/」</p>
+    </div>
+    <div class="grid g2">
+      <div class="card remind-card">
+        <h3>🌅 早安提醒 <span class="tag orange">每天 8:30</span></h3>
+        <p class="hint">按优先级列出今日任务 + 截稿预警 + 一个「5分钟启动建议」</p>
+        <div class="bubble">
+          早上好呀 ☀️ 今天有 3 件事，先别慌——<br>
+          <b style="color:var(--orange2)">最小启动动作：</b>打开立绘的 PSD，只画 5 分钟衣服褶皱就行。<br>
+          画开了自然就停不下来了，试试？
+        </div>
+      </div>
+      <div class="card remind-card" style="border-left-color:var(--purple)">
+        <h3>💤 晚间复盘 <span class="tag purple">每天 22:00</span></h3>
+        <p class="hint">今日完成情况 + 温柔复盘，绝不批评</p>
+        <div class="bubble">
+          今天完成了 2/3，已经很棒啦 🌟<br>
+          没动的那个七夕插画，可能是「不知道从哪下笔」？<br>
+          明天试试先从灵感库抽一张构图参考，不用想，照着起个草稿就好。
+        </div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3 style="font-size:15px">📅 本月打卡 · 7月</h3>
+        <div class="cal" id="cal"></div>
+        <p class="hint" style="margin-top:10px">橙色 = 当天有完成任务。连续打卡会点燃 🔥 计数。</p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:12px">🚨 拖延预警区</h3>
+        <div class="task warn">
+          <h5>平台约稿-Q版立绘</h5>
+          <div class="ddl">距截稿 &lt; 24h，进度 60% —— 别怕，还来得及。先只画脸，脸画完就成功一半了。</div>
+        </div>
+        <div class="task">
+          <h5>示例-古风头像约稿</h5>
+          <div class="ddl">还有 7 天，进度 30%，节奏正常 ✅ 保持每天推一点就好。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 存钱罐 ============ -->
+  <section class="section" id="sec-piggy">
+    <div class="sec-head">
+      <h2>💰 画稿存钱罐 <button class="btn" style="margin-left:auto" onclick="openIncomeModal()">＋ 记一笔收入</button></h2>
+      <p>每一笔都是用画笔挣来的安全感 · 数据自动保存在手机本地</p>
+    </div>
+    <div class="card piggy-hero">
+      <div class="piggy-ico">🐷</div>
+      <div>
+        <div class="lb">累 计 收 入</div>
+        <div class="money" id="piggyTotal">¥ 0</div>
+        <div class="sub" id="piggySub">从第一笔开始，存钱罐会越来越沉 🍯</div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card stat-card"><div class="num" id="piggyMonth">¥0</div><div class="lb">本月收入</div></div>
+      <div class="card stat-card"><div class="num" id="piggyGoal">¥3000</div><div class="lb">本月目标</div></div>
+      <div class="card stat-card">
+        <div class="num" id="piggyRate">0%</div><div class="lb">完成率</div>
+        <div class="bar" style="margin-top:10px"><i id="piggyBar" style="width:0%"></i></div>
+      </div>
+    </div>
+    <!-- 离目标差距 -->
+    <div class="card" style="margin-top:14px;background:linear-gradient(135deg,rgba(255,126,176,.1),rgba(180,138,214,.08));border-color:rgba(255,126,176,.25)">
+      <div id="piggyGap" style="font-size:15px;line-height:1.8;text-align:center;color:var(--text2)">
+        🎯 设定目标后，这里会显示离目标还差多少
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:14px">🥧 分类统计</h3>
+        <div class="donut-wrap">
+          <div class="donut" id="piggyDonut"><div class="center"><b id="donutLabel">0 类</b>收入构成</div></div>
+          <div class="legend" id="piggyLegend">
+            <div class="li" style="color:var(--text3)">暂无收入数据</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:14px">🎯 目标设定</h3>
+        <div class="goal-row">
+          <span class="hint">本月存钱目标</span>
+          <input type="number" value="3000" style="width:120px" id="goalInput">
+          <span class="hint">元</span>
+          <button class="btn" onclick="saveGoal()">保存目标</button>
+        </div>
+        <div class="bubble" style="background:var(--bg2);border-radius:12px;padding:14px;font-size:13px;line-height:1.8;color:var(--text2);margin-top:16px" id="goalBubble">
+          💡 设定一个跳一跳够得着的目标，每完成一单都能看到离目标更近一步！
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px;overflow-x:auto">
+      <h3 style="font-size:15px;margin-bottom:10px">📒 收入明细</h3>
+      <table>
+        <thead><tr><th>日期</th><th>项目名称</th><th>类型</th><th>金额</th><th>状态</th><th></th></tr></thead>
+        <tbody id="incomeBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 4 热点 ============ -->
+  <section class="section" id="sec-hot">
+    <div class="sec-head">
+      <h2>🔥 实时热点 <button class="btn" style="margin-left:auto" id="hotBtn" onclick="fetchHot()">🔄 刷新热点</button></h2>
+      <p>点击「刷新热点」获取最新热搜 · 数据来自微博/百度实时榜单</p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:6px">🏆 实时热搜 TOP10</h3>
+        <div id="hotList">
+          <p class="hint" style="text-align:center;padding:20px 0">点击右上角「🔄 刷新热点」获取最新数据</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:6px">📕 画师相关热门话题</h3>
+        <div id="hotArtList">
+          <p class="hint" style="text-align:center;padding:20px 0">刷新后这里展示绘画相关话题</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 视频分析 ============ -->
+  <section class="section" id="sec-video">
+    <div class="sec-head">
+      <h2>📹 视频分析室</h2>
+      <p>拆解爆款 → 对照自己 → 下一条更好 · 报告存放于「05_视频分析/」</p>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input placeholder="粘贴视频链接，让 WorkBuddy 帮你分析…" style="flex:1;min-width:220px" id="vidInput">
+        <button class="btn" onclick="alert('复制链接后跟 WorkBuddy 说：帮我分析这条视频 '+(document.getElementById('vidInput').value||'[链接]'))">🔍 快速分析</button>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:12px">🧩 爆款拆解模板</h3>
+        <div class="tpl-item"><b>① 节奏分析</b><p>总时长 / 卡点密度 / 快慢段分布，绘画过程视频黄金节奏：3秒一个变化</p></div>
+        <div class="tpl-item"><b>② 钩子位置</b><p>前3秒钩子类型：成品闪现？反差？提问？—— 没钩子=白画</p></div>
+        <div class="tpl-item"><b>③ 转场点</b><p>线稿→上色→细化的切换方式，是否有满足感镜头（如"啪"地铺底色）</p></div>
+        <div class="tpl-item"><b>④ 文案结构</b><p>标题公式 / 封面字 / 评论区引导话术</p></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:12px">🩺 我的视频诊断区</h3>
+        <div class="tpl-item"><b>暂无诊断报告</b><p>把你的视频链接发给 WorkBuddy，会按左侧模板逐项打分诊断，报告存入「05_视频分析/自我诊断/」</p></div>
+        <h3 style="font-size:15px;margin:16px 0 10px">⚔️ 爆款 vs 我的</h3>
+        <table>
+          <tr><th>维度</th><th>爆款</th><th>我的</th></tr>
+          <tr><td>前3秒钩子</td><td>成品闪现</td><td class="hint">待分析</td></tr>
+          <tr><td>节奏卡点</td><td>3s/变化</td><td class="hint">待分析</td></tr>
+          <tr><td>完播抓手</td><td>结尾反转</td><td class="hint">待分析</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 灵感收集箱 ============ -->
+  <!-- ============ 7 灵感便签 ============ -->
+  <section class="section" id="sec-insp">
+    <div class="sec-head">
+      <h2>💡 灵感便签 <button class="btn" style="margin-left:auto" onclick="openInspModal()">＋ 记灵感</button></h2>
+      <p>随手记下脑中闪过的灵感 · 数据自动保存在手机本地</p>
+    </div>
+    <div class="insp-tools">
+      <input placeholder="🔍 搜索灵感…" id="inspSearch" oninput="filterInsp()">
+    </div>
+    <div class="filter-tags" id="inspTags">
+      <span class="tag on" data-t="all">全部</span>
+      <span class="tag" data-t="构图">🖼️ 构图</span>
+      <span class="tag" data-t="配色">🎨 配色</span>
+      <span class="tag" data-t="主题">🌙 主题</span>
+      <span class="tag" data-t="文案">✍️ 文案</span>
+      <span class="tag" data-t="脑洞">🧠 脑洞</span>
+    </div>
+    <div class="masonry" id="masonry"></div>
+  </section>
+
+  <!-- ============ 8 作品画廊 ============ -->
+  <section class="section" id="sec-gallery">
+    <div class="sec-head">
+      <h2>🖼️ 作品画廊</h2>
+      <p>你的每一张稿件都值得被收藏 · 图片放在「08_作品画廊」文件夹，说一声就帮你收录</p>
+    </div>
+
+    <div class="gal-stats">
+      <div class="card stat-card"><div class="num" id="galTotal">0</div><div class="lb">🎨 累计作品</div></div>
+      <div class="card stat-card"><div class="num" id="galMonth">0</div><div class="lb">🌸 本月新增</div></div>
+      <div class="card stat-card"><div class="num" id="galFav" style="font-size:20px;line-height:44px">—</div><div class="lb">💗 画得最多的类型</div></div>
+    </div>
+
+    <div class="insp-tools">
+      <input placeholder="🔍 按作品名或备注搜索…" id="galSearch" oninput="renderGal()">
+      <button class="btn ghost" onclick="openGalModal()">＋ 收录作品</button>
+    </div>
+    <div class="filter-tags" id="galTags">
+      <span class="tag on" data-t="all">全部</span>
+      <span class="tag" data-t="商稿">💼 商稿</span>
+      <span class="tag" data-t="约稿">🤝 约稿</span>
+      <span class="tag" data-t="头像">😊 头像</span>
+      <span class="tag" data-t="立绘">🧍 立绘</span>
+      <span class="tag" data-t="自媒体">📱 自媒体</span>
+      <span class="tag" data-t="日常练习">✏️ 日常练习</span>
+    </div>
+
+    <div class="gal-grid" id="galGrid"></div>
+    <div class="gal-empty" id="galEmpty" style="display:none">
+      🌷 画廊还空着呢～<br>
+      把稿件图片放进「08_作品画廊」文件夹，然后跟 WorkBuddy 说<br>
+      <b style="color:var(--orange)">"收录一张作品：作品名，类型"</b>，就会出现在这里啦
+    </div>
+    <p class="hint" style="margin-top:14px">💡 完稿一张收录一张，画廊会慢慢变满——回头看会发现自己画了好多，这就是最好的抗拖延特效药。</p>
+  </section>
+
+  </main>
+</div>
+
+<!-- ===== 弹窗：加任务 ===== -->
+<div class="modal-mask" id="taskModal">
+  <div class="modal">
+    <button class="close" onclick="closeTaskModal()">✕</button>
+    <h3>📋 添加新任务</h3>
+    <div id="taskForm">
+      <div class="form-group">
+        <label>任务名称 <span class="req">*</span></label>
+        <input type="text" id="taskName" placeholder="如：七夕主题插画">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>画稿类型</label>
+          <select id="taskType">
+            <option value="插画">插画</option>
+            <option value="头像">头像</option>
+            <option value="立绘">立绘</option>
+            <option value="商稿">商稿</option>
+            <option value="约稿">约稿</option>
+            <option value="自媒体">自媒体</option>
+            <option value="日常练习">日常练习</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="taskPrio">
+            <option value="高">高</option>
+            <option value="中" selected>中</option>
+            <option value="低">低</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>截稿日期</label>
+          <input type="date" id="taskDdl">
+        </div>
+        <div class="form-group">
+          <label>进度 (%)</label>
+          <input type="number" id="taskProgress" value="0" min="0" max="100">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="closeTaskModal()">取消</button>
+        <button class="btn" onclick="submitTask()">✓ 添加任务</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：收录作品 ===== -->
+<div class="modal-mask" id="galModal">
+  <div class="modal">
+    <button class="close" onclick="closeGalModal()">✕</button>
+    <h3>🖼️ 收录新作品</h3>
+    <div id="galForm">
+      <div class="form-group">
+        <label>作品图片</label>
+        <div class="img-preview" id="galPreview" onclick="document.getElementById('galImgInput').click()">
+          📷 点击选择图片（可选）
+        </div>
+        <input type="file" id="galImgInput" accept="image/*" style="display:none" onchange="handleGalImg(this)">
+      </div>
+      <div class="form-group">
+        <label>作品名称 <span class="req">*</span></label>
+        <input type="text" id="galTitle" placeholder="如：夏日头像约稿">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>类型</label>
+          <select id="galType">
+            <option value="商稿">💼 商稿</option>
+            <option value="约稿">🤝 约稿</option>
+            <option value="头像">😊 头像</option>
+            <option value="立绘">🧍 立绘</option>
+            <option value="自媒体">📱 自媒体</option>
+            <option value="日常练习">✏️ 日常练习</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="galDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <textarea id="galNote" placeholder="如：客户很满意 / 练习了光影 / 耗时3小时"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="closeGalModal()">取消</button>
+        <button class="btn" onclick="submitGal()">✓ 收录作品</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：记一笔收入 ===== -->
+<div class="modal-mask" id="incomeModal">
+  <div class="modal">
+    <button class="close" onclick="closeIncomeModal()">✕</button>
+    <h3>💰 记一笔收入</h3>
+    <div id="incomeForm">
+      <div class="form-group">
+        <label>项目名称 <span class="req">*</span></label>
+        <input type="text" id="incName" placeholder="如：夏日头像约稿">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>画稿类型</label>
+          <select id="incType">
+            <option value="商稿">💼 商稿</option>
+            <option value="约稿">🤝 约稿</option>
+            <option value="头像">😊 头像</option>
+            <option value="立绘">🧍 立绘</option>
+            <option value="自媒体">📱 自媒体</option>
+            <option value="其他">📦 其他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>金额（元）<span class="req">*</span></label>
+          <input type="number" id="incAmount" placeholder="如：500" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="incDate">
+        </div>
+        <div class="form-group">
+          <label>到账状态</label>
+          <select id="incStatus">
+            <option value="已到账">✅ 已到账</option>
+            <option value="待收">⏳ 待收</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="closeIncomeModal()">取消</button>
+        <button class="btn" onclick="submitIncome()">✓ 记入存钱罐</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：添加素材 ===== -->
+<div class="modal-mask" id="bankModal">
+  <div class="modal">
+    <button class="close" onclick="closeBankModal()">✕</button>
+    <h3>🎨 添加素材</h3>
+    <div id="bankForm">
+      <div class="form-group">
+        <label>素材类型</label>
+        <select id="bankType">
+          <option value="参考图">🖼️ 参考图</option>
+          <option value="配色">🎨 配色方案</option>
+          <option value="构图">📐 构图模板</option>
+          <option value="文案">✍️ 文案素材</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>内容 <span class="req">*</span></label>
+        <textarea id="bankContent" placeholder="如：黄昏橘 #FF8C42 + 暮山紫 #6B5B95 + 奶油白 #FFF3E4" style="min-height:80px"></textarea>
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <input type="text" id="bankNote" placeholder="如：夏日傍晚氛围 / 来源 Pinterest">
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="closeBankModal()">取消</button>
+        <button class="btn" onclick="submitBank()">✓ 添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：记灵感 ===== -->
+<div class="modal-mask" id="inspModal">
+  <div class="modal">
+    <button class="close" onclick="closeInspModal()">✕</button>
+    <h3>💡 记一个灵感</h3>
+    <div id="inspForm">
+      <div class="form-group">
+        <label>分类</label>
+        <select id="inspType">
+          <option value="构图">🖼️ 构图</option>
+          <option value="配色">🎨 配色</option>
+          <option value="主题">🌙 主题</option>
+          <option value="文案">✍️ 文案</option>
+          <option value="脑洞">🧠 脑洞</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>内容 <span class="req">*</span></label>
+        <textarea id="inspContent" placeholder="想到什么就写什么…" style="min-height:100px" autofocus></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" onclick="closeInspModal()">取消</button>
+        <button class="btn" onclick="submitInsp()">✓ 记下来</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.nav-item').forEach(n=>{
+  n.onclick=()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    document.getElementById('sec-'+n.dataset.sec).classList.add('active');
+    window.scrollTo({top:0});
+  };
+});
+
+/* ===== 打卡日历（7月示例） ===== */
+(function(){
+  const cal=document.getElementById('cal');
+  ['一','二','三','四','五','六','日'].forEach(w=>{
+    const d=document.createElement('div');d.className='d wk';d.textContent=w;cal.appendChild(d);
+  });
+  const firstDay=3, days=31, hits=[28], today=29; // 2026-07-01 是周三
+  for(let i=0;i<firstDay-1;i++){const d=document.createElement('div');d.className='d';d.style.visibility='hidden';cal.appendChild(d);}
+  for(let i=1;i<=days;i++){
+    const d=document.createElement('div');d.className='d';d.textContent=i;
+    if(hits.includes(i))d.classList.add('hit');
+    if(i===today)d.classList.add('today');
+    cal.appendChild(d);
+  }
+})();
+
+/* ===== 灵感便签（存 localStorage，干净无示例） ===== */
+let INSP=JSON.parse(localStorage.getItem('huashi_insp_v2')||'[]');
+function saveInsp(){localStorage.setItem('huashi_insp_v2',JSON.stringify(INSP));}
+const TAGCLS={'构图':'blue','配色':'orange','主题':'purple','文案':'green','脑洞':'red'};
+let curTag='all';
+
+function openInspModal(){
+  document.getElementById('inspModal').classList.add('show');
+  document.getElementById('inspContent').value='';
+  setTimeout(()=>document.getElementById('inspContent').focus(),100);
+}
+function closeInspModal(){
+  document.getElementById('inspModal').classList.remove('show');
+}
+function submitInsp(){
+  const content=document.getElementById('inspContent').value.trim();
+  if(!content){alert('写点什么再保存吧');return;}
+  const type=document.getElementById('inspType').value;
+  const now=new Date();
+  const date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  INSP.unshift({id:Date.now(),t:type,txt:content,date,time});
+  saveInsp();
+  closeInspModal();
+  renderInsp();
+}
+function delInsp(id){
+  if(!confirm('删除这条灵感？'))return;
+  INSP=INSP.filter(x=>x.id!==id);
+  saveInsp();renderInsp();
+}
+function renderInsp(){
+  const kw=(document.getElementById('inspSearch').value||'').trim();
+  const filtered=INSP.filter(i=>(curTag==='all'||i.t===curTag)&&(!kw||i.txt.includes(kw)));
+  if(filtered.length===0){
+    document.getElementById('masonry').innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--text3);font-size:14px;line-height:2">💭 还没有灵感<br>点右上角「＋ 记灵感」<br>想到什么就写什么 ✨</div>';
+    return;
+  }
+  document.getElementById('masonry').innerHTML=filtered.map(i=>
+    `<div class="insp-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="tag ${TAGCLS[i.t]||''}">${i.t}</span>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto">${i.date} ${i.time}</span>
+        <button style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--text3);font-size:11px;cursor:pointer" onclick="delInsp(${i.id})">✕</button>
+      </div>
+      <div class="txt">${i.txt.replace(/#[0-9A-Fa-f]{6}/g,m=>'<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+m+';vertical-align:middle;margin:0 2px"></span>')}</div>
+    </div>`
+  ).join('');
+}
+function filterInsp(){renderInsp();}
+document.querySelectorAll('#inspTags .tag').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('#inspTags .tag').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');curTag=t.dataset.t;renderInsp();
+  };
+});
+renderInsp();
+
+/* ===== 作品画廊（数据存 localStorage） ===== */
+let GALLERY=JSON.parse(localStorage.getItem('huashi_gallery')||'[]');
+const GALCLS={'商稿':'orange','约稿':'blue','头像':'green','立绘':'purple','自媒体':'red','日常练习':''};
+function saveGal(){localStorage.setItem('huashi_gallery',JSON.stringify(GALLERY));}
+function galImgErr(el){
+  const ph=document.createElement('div');ph.className='gal-ph';
+  ph.innerHTML='🎨<small>图片未找到</small>';
+  el.replaceWith(ph);
+}
+let galTag='all';
+
+function galCard(g,idx){
+  const imgHTML=g.img
+    ?`<img class="gal-img" src="${g.img}" alt="${g.title}" onerror="galImgErr(this)">`
+    :`<div class="gal-ph">🖼️<small>待放入图片</small></div>`;
+  return `<div class="gal-card" data-tag="${g.type}">
+    <button class="gal-del" onclick="delGal(${idx})" title="删除">✕</button>
+    ${imgHTML}
+    <div class="gal-body">
+      <h5>${g.title}</h5>
+      <div class="meta"><span class="tag ${GALCLS[g.type]||''}">${g.type}</span><span class="date">${g.date}</span></div>
+      ${g.note?`<div class="note">${g.note}</div>`:''}
+    </div>
+  </div>`;
+}
+function renderGal(){
+  const kw=(document.getElementById('galSearch').value||'').trim();
+  const list=GALLERY.map((g,i)=>({g,i})).filter(({g})=>(galTag==='all'||g.type===galTag)&&(!kw||g.title.includes(kw)||(g.note||'').includes(kw)));
+  document.getElementById('galGrid').innerHTML=list.map(({g,i})=>galCard(g,i)).join('');
+  document.getElementById('galEmpty').style.display=list.length?'none':'block';
+  /* 统计 */
+  const now=new Date(), ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  document.getElementById('galTotal').textContent=GALLERY.length;
+  document.getElementById('galMonth').textContent=GALLERY.filter(g=>g.date.startsWith(ym)).length;
+  const cnt={};GALLERY.forEach(g=>cnt[g.type]=(cnt[g.type]||0)+1);
+  const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('galFav').textContent=fav?fav[0]:'—';
+}
+function delGal(idx){
+  if(!confirm('确定删除这张作品吗？'))return;
+  GALLERY.splice(idx,1);
+  saveGal();renderGal();
+}
+document.querySelectorAll('#galTags .tag').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('#galTags .tag').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');galTag=t.dataset.t;renderGal();
+  };
+});
+renderGal();
+
+/* ===== 弹窗：加任务 ===== */
+let TASKS=JSON.parse(localStorage.getItem('huashi_tasks')||'[]');
+function saveTasks(){localStorage.setItem('huashi_tasks',JSON.stringify(TASKS));}
+const TYPECLS={'插画':'blue','头像':'purple','立绘':'purple','商稿':'orange','约稿':'blue','自媒体':'red','日常练习':''};
+const PRIOCLS={'高':'red','中':'','低':''};
+
+function openTaskModal(){
+  document.getElementById('taskModal').classList.add('show');
+  // 默认截稿日期设为一周后
+  const d=new Date();d.setDate(d.getDate()+7);
+  document.getElementById('taskDdl').value=d.toISOString().slice(0,10);
+  setTimeout(()=>document.getElementById('taskName').focus(),100);
+}
+function closeTaskModal(){
+  document.getElementById('taskModal').classList.remove('show');
+  document.getElementById('taskForm').reset();
+}
+function submitTask(){
+  const name=document.getElementById('taskName').value.trim();
+  if(!name){alert('请填写任务名称');return;}
+  const type=document.getElementById('taskType').value;
+  const prio=document.getElementById('taskPrio').value;
+  const ddl=document.getElementById('taskDdl').value;
+  const progress=parseInt(document.getElementById('taskProgress').value)||0;
+  TASKS.push({id:Date.now(),name,type,prio,ddl,progress,done:false,createdAt:new Date().toISOString().slice(0,10)});
+  saveTasks();
+  closeTaskModal();
+  renderTasks();
+}
+
+function renderTasks(){
+  const now=new Date();now.setHours(0,0,0,0);
+  const todo=[],doing=[],done=[];
+  TASKS.forEach(t=>{
+    if(t.done){done.push(t);}
+    else if(t.progress>0){doing.push(t);}
+    else{todo.push(t);}
+  });
+  // 渲染待开始
+  document.getElementById('colTodo').innerHTML=todo.map(t=>taskCard(t)).join('')||'<p class="hint" style="text-align:center;padding:20px 0">暂无待开始任务</p>';
+  // 渲染进行中
+  document.getElementById('colDoing').innerHTML=doing.map(t=>taskCard(t)).join('')||'<p class="hint" style="text-align:center;padding:20px 0">暂无进行中任务</p>';
+  // 渲染已完成
+  document.getElementById('colDone').innerHTML=done.map(t=>taskCard(t)).join('')||'<p class="hint" style="text-align:center;padding:20px 0">还没有完成的任务，加油～</p>';
+  // 统计
+  const todayStr=new Date().toISOString().slice(0,10);
+  const todayTodo=TASKS.filter(t=>!t.done).length;
+  document.getElementById('statTodo').textContent=todayTodo;
+  document.getElementById('cntTodo').textContent=todo.length;
+  document.getElementById('cntDoing').textContent=doing.length;
+  document.getElementById('cntDone').textContent=done.length;
+  const total=TASKS.length;
+  const rate=total?Math.round(done.length/total*100):0;
+  document.getElementById('statRate').textContent=rate+'%';
+}
+
+function taskCard(t){
+  const ddlDate=t.ddl?new Date(t.ddl):null;
+  const daysLeft=ddlDate?Math.ceil((ddlDate-new Date())/(1000*60*60*24)):null;
+  const isUrgent=daysLeft!==null&&daysLeft<=1&&!t.done;
+  const isWarn=daysLeft!==null&&daysLeft<=3&&!t.done;
+  let ddlText='';
+  if(t.ddl){
+    if(t.done){ddlText='🎉 '+t.ddl;}
+    else if(daysLeft<0){ddlText='🚨 已超期 '+Math.abs(daysLeft)+' 天！';}
+    else if(daysLeft===0){ddlText='🚨 今天截稿！';}
+    else if(daysLeft===1){ddlText='🚨 明天截稿！';}
+    else{ddlText='📅 截稿 '+t.ddl.slice(5)+' · 还有 '+daysLeft+' 天';}
+  }
+  const cls=t.done?'task done':(isUrgent?'task warn':'task');
+  const barColor=isUrgent?'linear-gradient(90deg,#ff6b8a,#ffa0b8)':(t.done?'var(--green)':'linear-gradient(90deg,#ff7eb0,#ff9ec7)');
+  const opacity=t.done?'.6':'1';
+  return `<div class="${cls}" style="opacity:${opacity}">
+    <h5>${t.done?'✅ ':''}${isUrgent&&!t.done?'⚠️ ':''}${t.name}</h5>
+    <div class="meta">
+      <span class="tag ${TYPECLS[t.type]||''}">${t.type}</span>
+      ${t.prio?`<span class="tag ${PRIOCLS[t.prio]||''}">优先级·${t.prio}</span>`:''}
+    </div>
+    <div class="bar"><i style="width:${t.progress}%;background:${barColor}"></i></div>
+    ${ddlText?`<div class="ddl">${ddlText} · 进度 ${t.progress}%</div>`:`<div class="ddl">进度 ${t.progress}%</div>`}
+    <div class="task-actions">
+      ${!t.done?`<button class="done" onclick="doneTask(${t.id})">标记完成</button>`:`<button onclick="undoTask(${t.id})">取消完成</button>`}
+      <button onclick="editProgress(${t.id})">改进度</button>
+      <button class="del" onclick="delTask(${t.id})">删除</button>
+    </div>
+  </div>`;
+}
+
+function doneTask(id){
+  const t=TASKS.find(x=>x.id===id);if(t){t.done=true;t.progress=100;saveTasks();renderTasks();}
+}
+function undoTask(id){
+  const t=TASKS.find(x=>x.id===id);if(t){t.done=false;t.progress=Math.min(t.progress,90);saveTasks();renderTasks();}
+}
+function delTask(id){
+  if(!confirm('确定删除这个任务吗？'))return;
+  TASKS=TASKS.filter(x=>x.id!==id);saveTasks();renderTasks();
+}
+function editProgress(id){
+  const t=TASKS.find(x=>x.id===id);if(!t)return;
+  const v=prompt('输入新的进度（0-100）：',t.progress);
+  if(v===null)return;
+  const p=Math.max(0,Math.min(100,parseInt(v)||0));
+  t.progress=p;if(p===100){t.done=true;}else{t.done=false;}
+  saveTasks();renderTasks();
+}
+
+renderTasks();
+
+/* ===== 弹窗：收录作品 ===== */
+let galImgData='';
+function openGalModal(){
+  document.getElementById('galModal').classList.add('show');
+  galImgData='';
+  document.getElementById('galPreview').innerHTML='📷 点击选择图片（可选）';
+  document.getElementById('galDate').value=new Date().toISOString().slice(0,10);
+  setTimeout(()=>document.getElementById('galTitle').focus(),100);
+}
+function closeGalModal(){
+  document.getElementById('galModal').classList.remove('show');
+  document.getElementById('galForm').reset();
+  galImgData='';
+}
+function handleGalImg(input){
+  const file=input.files[0];
+  if(!file){return;}
+  if(file.size>3*1024*1024){
+    if(!confirm('图片较大（'+Math.round(file.size/1024/1024*10)/10+'MB），可能影响存储。继续吗？\n建议使用小于 1MB 的图片。')){input.value='';return;}
+  }
+  const reader=new FileReader();
+  reader.onload=function(e){
+    // 压缩图片
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas');
+      const maxW=800,maxH=600;
+      let w=img.width,h=img.height;
+      if(w>maxW){h=h*maxW/w;w=maxW;}
+      if(h>maxH){w=w*maxH/h;h=maxH;}
+      canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      galImgData=canvas.toDataURL('image/jpeg',0.75);
+      document.getElementById('galPreview').innerHTML='<img src="'+galImgData+'">';
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function submitGal(){
+  const title=document.getElementById('galTitle').value.trim();
+  if(!title){alert('请填写作品名称');return;}
+  const type=document.getElementById('galType').value;
+  const date=document.getElementById('galDate').value||new Date().toISOString().slice(0,10);
+  const note=document.getElementById('galNote').value.trim();
+  GALLERY.unshift({img:galImgData,title,type,date,note});
+  saveGal();
+  closeGalModal();
+  renderGal();
+}
+
+/* ===== 存钱罐（数据存 localStorage） ===== */
+let INCOME=JSON.parse(localStorage.getItem('huashi_income')||'[]');
+let PIGGY_GOAL=parseInt(localStorage.getItem('huashi_goal'))||3000;
+const INC_TYPES={
+  '商稿':{color:'#ff7eb0',tag:'orange'},
+  '约稿':{color:'#6fc48e',tag:'green'},
+  '头像':{color:'#6fa8dc',tag:'blue'},
+  '立绘':{color:'#b48ad6',tag:'purple'},
+  '自媒体':{color:'#ff6b8a',tag:'red'},
+  '其他':{color:'#a5798e',tag:''}
+};
+
+function saveIncome(){localStorage.setItem('huashi_income',JSON.stringify(INCOME));}
+function saveGoalStorage(){localStorage.setItem('huashi_goal',PIGGY_GOAL);}
+
+function openIncomeModal(){
+  document.getElementById('incomeModal').classList.add('show');
+  document.getElementById('incDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('incAmount').value='';
+  document.getElementById('incName').value='';
+  setTimeout(()=>document.getElementById('incName').focus(),100);
+}
+function closeIncomeModal(){
+  document.getElementById('incomeModal').classList.remove('show');
+  document.getElementById('incName').value='';
+  document.getElementById('incAmount').value='';
+}
+function submitIncome(){
+  const name=document.getElementById('incName').value.trim();
+  if(!name){alert('请填写项目名称');return;}
+  const amount=parseFloat(document.getElementById('incAmount').value);
+  if(!amount||amount<=0){alert('请填写有效金额');return;}
+  const type=document.getElementById('incType').value;
+  const date=document.getElementById('incDate').value||new Date().toISOString().slice(0,10);
+  const status=document.getElementById('incStatus').value;
+  INCOME.unshift({id:Date.now(),name,type,amount,date,status});
+  saveIncome();
+  closeIncomeModal();
+  renderPiggy();
+}
+function delIncome(id){
+  if(!confirm('确定删除这笔收入吗？'))return;
+  INCOME=INCOME.filter(x=>x.id!==id);
+  saveIncome();renderPiggy();
+}
+function toggleIncomeStatus(id){
+  const r=INCOME.find(x=>x.id===id);if(!r)return;
+  r.status=r.status==='已到账'?'待收':'已到账';
+  saveIncome();renderPiggy();
+}
+function saveGoal(){
+  const v=parseInt(document.getElementById('goalInput').value);
+  if(!v||v<=0){alert('请填写有效目标金额');return;}
+  PIGGY_GOAL=v;
+  saveGoalStorage();
+  renderPiggy();
+  // 闪一下表示保存成功
+  const btns=document.querySelectorAll('button[onclick="saveGoal()"]');
+  btns.forEach(btn=>{
+    const orig=btn.textContent;
+    btn.textContent='✓ 已保存';
+    btn.style.background='var(--green)';
+    setTimeout(()=>{btn.textContent=orig;btn.style.background='';},1200);
+  });
+}
+
+function renderPiggy(){
+  const now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  // 只统计已到账的
+  const received=INCOME.filter(r=>r.status==='已到账');
+  const totalAll=received.reduce((s,r)=>s+r.amount,0);
+  const totalMonth=received.filter(r=>r.date.startsWith(ym)).reduce((s,r)=>s+r.amount,0);
+  const pending=INCOME.filter(r=>r.status==='待收').reduce((s,r)=>s+r.amount,0);
+  const rate=PIGGY_GOAL>0?Math.min(100,Math.round(totalMonth/PIGGY_GOAL*100)):0;
+  const gap=PIGGY_GOAL-totalMonth;
+
+  // 累计收入
+  document.getElementById('piggyTotal').textContent='¥ '+totalAll.toLocaleString();
+  document.getElementById('piggySub').textContent=INCOME.length
+    ?'共 '+INCOME.length+' 笔收入'+(pending>0?' · 待收 ¥'+pending.toLocaleString():'')+' 🍯'
+    :'从第一笔开始，存钱罐会越来越沉 🍯';
+
+  // 统计卡片
+  document.getElementById('piggyMonth').textContent='¥'+totalMonth.toLocaleString();
+  document.getElementById('piggyGoal').textContent='¥'+PIGGY_GOAL.toLocaleString();
+  document.getElementById('piggyRate').textContent=rate+'%';
+  document.getElementById('piggyBar').style.width=rate+'%';
+
+  // 离目标差距
+  const gapEl=document.getElementById('piggyGap');
+  if(gap>0){
+    gapEl.innerHTML='🎯 本月还差 <b style="color:var(--orange);font-size:20px">¥'+gap.toLocaleString()+'</b> 就达标啦！'+
+      (rate>=50?' 已经过半，冲鸭 🔥':' 加油，每完成一单都更近一步 💪');
+  }else if(totalMonth>0){
+    gapEl.innerHTML='🎉 <b style="color:var(--green);font-size:20px">已超额完成目标！</b>超出 ¥'+Math.abs(gap).toLocaleString()+'，太棒了！🌟';
+  }else{
+    gapEl.innerHTML='🎯 设定目标后，每完成一单都能看到离目标还差多少';
+  }
+
+  // 目标输入框
+  document.getElementById('goalInput').value=PIGGY_GOAL;
+
+  // 分类统计（按类型统计已到账金额）
+  const typeStats={};
+  received.forEach(r=>{typeStats[r.type]=(typeStats[r.type]||0)+r.amount;});
+  const types=Object.entries(typeStats).sort((a,b)=>b[1]-a[1]);
+  const donutEl=document.getElementById('piggyDonut');
+  const legendEl=document.getElementById('piggyLegend');
+
+  if(types.length===0||totalAll===0){
+    donutEl.style.background='var(--card2)';
+    document.getElementById('donutLabel').textContent='0 类';
+    legendEl.innerHTML='<div class="li" style="color:var(--text3)">暂无收入数据</div>';
+  }else{
+    // 生成 conic-gradient
+    let accum=0;const segs=[];
+    types.forEach(([t,a])=>{
+      const pct=a/totalAll*100;
+      const color=INC_TYPES[t]?.color||'#a5798e';
+      segs.push(color+' '+accum+'% '+(accum+pct)+'%');
+      accum+=pct;
+    });
+    donutEl.style.background='conic-gradient('+segs.join(',')+')';
+    document.getElementById('donutLabel').textContent=types.length+' 类';
+    legendEl.innerHTML=types.map(([t,a])=>{
+      const pct=Math.round(a/totalAll*100);
+      const color=INC_TYPES[t]?.color||'#a5798e';
+      return '<div class="li"><span class="dot" style="background:'+color+'"></span>'+t+' ¥'+a.toLocaleString()+'（'+pct+'%）</div>';
+    }).join('');
+  }
+
+  // 收入明细表
+  const body=document.getElementById('incomeBody');
+  if(INCOME.length===0){
+    body.innerHTML='<tr><td colspan="6" class="hint" style="text-align:center;padding:18px">还没有收入记录，点「＋ 记一笔收入」开始入账吧 ✨</td></tr>';
+  }else{
+    body.innerHTML=INCOME.map(r=>{
+      const tagCls=INC_TYPES[r.type]?.tag||'';
+      const statusCls=r.status==='已到账'?'green':'';
+      return '<tr>'+
+        '<td>'+r.date+'</td>'+
+        '<td>'+r.name+'</td>'+
+        '<td><span class="tag '+tagCls+'">'+r.type+'</span></td>'+
+        '<td style="color:var(--orange);font-weight:700">¥'+r.amount.toLocaleString()+'</td>'+
+        '<td><span class="tag '+statusCls+'" style="cursor:pointer" onclick="toggleIncomeStatus('+r.id+')" title="点击切换状态">'+r.status+'</span></td>'+
+        '<td><button class="gal-del" style="position:static;opacity:1;width:24px;height:24px" onclick="delIncome('+r.id+')" title="删除">✕</button></td>'+
+      '</tr>';
+    }).join('');
+  }
+}
+renderPiggy();
+
+/* ===== 素材银行（数据存 localStorage） ===== */
+let BANK=JSON.parse(localStorage.getItem('huashi_bank')||'[]');
+function saveBank(){localStorage.setItem('huashi_bank',JSON.stringify(BANK));}
+const BANK_ICONS={'参考图':'🖼️','配色':'🎨','构图':'📐','文案':'✍️'};
+const BANK_TAGS={'参考图':'blue','配色':'orange','构图':'purple','文案':'green'};
+let bankFilter='all';
+
+function openBankModal(){
+  document.getElementById('bankModal').classList.add('show');
+  document.getElementById('bankContent').value='';
+  document.getElementById('bankNote').value='';
+  setTimeout(()=>document.getElementById('bankContent').focus(),100);
+}
+function closeBankModal(){
+  document.getElementById('bankModal').classList.remove('show');
+}
+function submitBank(){
+  const content=document.getElementById('bankContent').value.trim();
+  if(!content){alert('请填写素材内容');return;}
+  const type=document.getElementById('bankType').value;
+  const note=document.getElementById('bankNote').value.trim();
+  const date=new Date().toISOString().slice(0,10);
+  BANK.unshift({id:Date.now(),type,content,note,date});
+  saveBank();
+  closeBankModal();
+  renderBank();
+}
+function delBank(id){
+  if(!confirm('确定删除这条素材吗？'))return;
+  BANK=BANK.filter(x=>x.id!==id);
+  saveBank();renderBank();
+}
+function filterBank(type){
+  bankFilter=type;
+  renderBank();
+  document.getElementById('sec-bank').scrollIntoView();
+}
+function renderBank(){
+  // 统计各类型数量
+  const cnts={'参考图':0,'配色':0,'构图':0,'文案':0};
+  BANK.forEach(b=>cnts[b.type]=(cnts[b.type]||0)+1);
+  document.getElementById('bankCnt0').textContent=cnts['参考图']+' 条';
+  document.getElementById('bankCnt1').textContent=cnts['配色']+' 条';
+  document.getElementById('bankCnt2').textContent=cnts['构图']+' 条';
+  document.getElementById('bankCnt3').textContent=cnts['文案']+' 条';
+
+  // 筛选标签
+  const tagEl=document.getElementById('bankFilterTag');
+  if(bankFilter!=='all'){
+    tagEl.style.display='inline-block';
+    tagEl.textContent='✕ '+BANK_ICONS[bankFilter]+' '+bankFilter;
+  }else{
+    tagEl.style.display='none';
+  }
+
+  // 列表
+  const list=document.getElementById('bankList');
+  const items=bankFilter==='all'?BANK:BANK.filter(b=>b.type===bankFilter);
+  if(items.length===0){
+    list.innerHTML='<p class="hint" style="text-align:center;padding:20px 0">'+(bankFilter==='all'?'还没有素材，点「＋ 快速添加」录入第一条吧 ✨':'该分类暂无素材')+'</p>';
+    return;
+  }
+  list.innerHTML=items.map(b=>{
+    return '<div class="insp-card" style="margin-bottom:10px">'+
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'+
+        '<span class="tag '+BANK_TAGS[b.type]+'">'+BANK_ICONS[b.type]+' '+b.type+'</span>'+
+        '<span class="hint" style="margin-left:auto">'+b.date+'</span>'+
+        '<button class="gal-del" style="position:static;opacity:1;width:22px;height:22px" onclick="delBank('+b.id+')">✕</button>'+
+      '</div>'+
+      '<div style="font-size:13px;line-height:1.7">'+b.content.replace(/#[0-9A-Fa-f]{6}/g,m=>'<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+m+';vertical-align:middle;margin:0 2px"></span>')+'</div>'+
+      (b.note?'<div class="hint" style="margin-top:6px">📝 '+b.note+'</div>':'')+
+    '</div>';
+  }).join('');
+}
+renderBank();
+
+/* ===== 实时热点 ===== */
+let HOT_CACHE=JSON.parse(localStorage.getItem('huashi_hot')||'null');
+let HOT_TIME=localStorage.getItem('huashi_hot_time')||null;
+
+async function fetchHot(){
+  const btn=document.getElementById('hotBtn');
+  const orig=btn.textContent;
+  btn.textContent='⏳ 加载中…';
+  btn.disabled=true;
+
+  try{
+    // 尝试多个公开热搜 API
+    let hotData=null;
+
+    // 方案1: 韩小韩 API (微博热搜)
+    try{
+      const res=await fetchWithTimeout('https://api.vvhan.com/api/hotlist/wbHot',5000);
+      if(res.ok){
+        const data=await res.json();
+        if(data&&data.data&&Array.isArray(data.data)){
+          hotData=data.data.slice(0,10).map((item,i)=>({
+            rank:i+1,
+            title:item.title||item.name||'',
+            hot:item.hot||'',
+            url:item.url||item.mobil_url||''
+          }));
+        }
+      }
+    }catch(e){}
+
+    // 方案2: 如果方案1失败，尝试百度热搜
+    if(!hotData){
+      try{
+        const res=await fetchWithTimeout('https://api.vvhan.com/api/hotlist/baiduRD',5000);
+        if(res.ok){
+          const data=await res.json();
+          if(data&&data.data&&Array.isArray(data.data)){
+            hotData=data.data.slice(0,10).map((item,i)=>({
+              rank:i+1,
+              title:item.title||item.name||'',
+              hot:item.hot||'',
+              url:item.url||''
+            }));
+          }
+        }
+      }catch(e){}
+    }
+
+    // 方案3: 如果都失败，尝试其他 API
+    if(!hotData){
+      try{
+        const res=await fetchWithTimeout('https://api.oioweb.cn/api/common/HotList?type=weibo',5000);
+        if(res.ok){
+          const data=await res.json();
+          if(data&&data.result&&Array.isArray(data.result)){
+            hotData=data.result.slice(0,10).map((item,i)=>({
+              rank:i+1,
+              title:item.title||item.name||'',
+              hot:item.hot||'',
+              url:item.url||''
+            }));
+          }
+        }
+      }catch(e){}
+    }
+
+    if(hotData&&hotData.length>0){
+      HOT_CACHE=hotData;
+      HOT_TIME=new Date().toLocaleString('zh-CN');
+      localStorage.setItem('huashi_hot',JSON.stringify(hotData));
+      localStorage.setItem('huashi_hot_time',HOT_TIME);
+      renderHot();
+      btn.textContent='✓ 已刷新';
+      setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},1500);
+    }else{
+      // 没有 API 数据时，使用精选实时话题作为兜底
+      hotData=getFallbackHot();
+      HOT_CACHE=hotData;
+      HOT_TIME=new Date().toLocaleString('zh-CN')+' (内置精选)';
+      localStorage.setItem('huashi_hot',JSON.stringify(hotData));
+      localStorage.setItem('huashi_hot_time',HOT_TIME);
+      renderHot();
+      btn.textContent='✓ 已加载';
+      setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},1500);
+    }
+  }catch(err){
+    // 如果有缓存，显示缓存
+    if(HOT_CACHE){
+      renderHot();
+      btn.textContent='⚠️ 用缓存数据';
+      setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},2000);
+    }else{
+      // 第一次也没有缓存，用兜底数据
+      HOT_CACHE=getFallbackHot();
+      HOT_TIME=new Date().toLocaleString('zh-CN')+' (内置精选)';
+      localStorage.setItem('huashi_hot',JSON.stringify(HOT_CACHE));
+      localStorage.setItem('huashi_hot_time',HOT_TIME);
+      renderHot();
+      btn.textContent='✓ 已加载';
+      setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},1500);
+    }
+  }
+}
+
+// 内置兜底热点数据（按绘画相关度排序的常驻话题）
+function getFallbackHot(){
+  const now=new Date();
+  const m=now.getMonth()+1,d=now.getDate();
+  return [
+    {rank:1,title:'#AI绘画# 争议持续',hot:'128万',url:'https://s.weibo.com/top/summary',desc:'AI与人类画师的边界讨论'},
+    {rank:2,title:m+'月'+d+'日 微博热搜榜',hot:'95万',url:'https://s.weibo.com/top/summary'},
+    {rank:3,title:'#OC角色设定# 创作分享',hot:'67万',url:'',desc:'展示原创角色的好时机'},
+    {rank:4,title:'#七夕# 节日插画征集',hot:'52万',url:'',desc:m==='8'?'本月是七夕！画相关主题流量大':'节日主题插画蹭热度'},
+    {rank:5,title:'#厚涂练习# 进步对比',hot:'48万',url:'',desc:'展示厚涂进步的好话题'},
+    {rank:6,title:'#约稿开放# 接单状态',hot:'41万',url:'',desc:'标注接单状态，配合作品展示'},
+    {rank:7,title:'#每日一画# 打卡挑战',hot:'38万',url:'',desc:'坚持每天发一张，积累粉丝'},
+    {rank:8,title:'#绘画过程# BGM配乐',hot:'35万',url:'',desc:'过程视频配热门BGM容易爆'},
+    {rank:9,title:'#二次元# 角色cos',hot:'32万',url:'',desc:'同人创作分享'},
+    {rank:10,title:'#国风插画# 传统美学',hot:'28万',url:'',desc:'国风主题近期热度高'}
+  ];
+}
+
+function fetchWithTimeout(url,ms){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),ms);
+  return fetch(url,{signal:controller.signal}).finally(()=>clearTimeout(timer));
+}
+
+// 画师相关关键词
+const ART_KEYWORDS=['画','绘','插画','头像','动漫','二次元','国风','约稿','设计','艺术','cos','cosplay','手办','审美','色彩','创作','AI','漫画','国漫','游戏','原神','崩坏','角色'];
+
+function renderHot(){
+  if(!HOT_CACHE){
+    document.getElementById('hotList').innerHTML='<p class="hint" style="text-align:center;padding:20px 0">点击右上角「🔄 刷新热点」获取最新数据</p>';
+    document.getElementById('hotArtList').innerHTML='<p class="hint" style="text-align:center;padding:20px 0">刷新后这里展示绘画相关话题</p>';
+    return;
+  }
+
+  // 实时热搜 TOP10
+  const maxHot=Math.max(...HOT_CACHE.map(h=>parseInt(String(h.hot||'0').replace(/[^0-9]/g,''))||0))||1;
+  document.getElementById('hotList').innerHTML=HOT_CACHE.map((h,i)=>{
+    const heatNum=parseInt(String(h.hot||'0').replace(/[^0-9]/g,''))||0;
+    const rankCls=i<3?'style="background:var(--orange-dim);color:var(--orange)"':'';
+    const onclick=h.url?'onclick="window.open(\''+h.url+'\',\'_blank\')" style="cursor:pointer"':'';
+    const cursor=h.url?'cursor:pointer':'cursor:default';
+    return '<div class="hot-item" style="cursor:'+(h.url?'pointer':'default')+'">'+
+      '<div class="hot-rank" '+rankCls+'>'+(i+1)+'</div>'+
+      '<div class="hot-body">'+
+        '<h5 '+onclick+'>'+h.title+'</h5>'+
+        '<p>🔥 '+(h.hot||'热议中')+(h.desc?' · '+h.desc:'')+'</p>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+
+  // 画师相关话题（筛选含关键词的，加上固定画师话题）
+  const artRelated=HOT_CACHE.filter(h=>ART_KEYWORDS.some(k=>h.title.toLowerCase().includes(k.toLowerCase())));
+  // 加上固定画师话题
+  const fixedArt=[
+    {title:'#OC设定',hot:'画师圈常驻话题',desc:'展示原创角色，适合人设/立绘练习'},
+    {title:'#厚涂练习',hot:'技法类',desc:'展示厚涂过程，适合发绘画视频'},
+    {title:'#约稿开放',hot:'接单类',desc:'标注接单状态，配合作品展示'},
+    {title:'#每日一画',hot:'打卡类',desc:'坚持每天发一张，积累粉丝'},
+    {title:'#绘画过程',hot:'视频类',desc:'过程视频配热门BGM容易爆'}
+  ];
+  let artHTML='';
+  if(artRelated.length>0){
+    artHTML+=artRelated.slice(0,3).map((h,i)=>'<div class="hot-item">'+
+      '<div class="hot-rank">'+(i+1)+'</div>'+
+      '<div class="hot-body"><h5>🔥 '+h.title+' <span class="tag red">实时</span></h5>'+
+      '<p>当前热搜 · 可蹭热度画相关同人</p></div></div>').join('');
+  }
+  artHTML+=fixedArt.map((h,i)=>'<div class="hot-item">'+
+    '<div class="hot-rank">'+(artRelated.length+i+1)+'</div>'+
+    '<div class="hot-body"><h5>'+h.title+'</h5>'+
+    '<p>'+h.hot+' · '+h.desc+'</p></div></div>').join('');
+  document.getElementById('hotArtList').innerHTML=artHTML;
+
+  // 更新时间
+  if(HOT_TIME){
+    const timeEl='<p class="hint" style="margin-top:10px;text-align:center">⏰ 数据更新于：'+HOT_TIME+'</p>';
+    document.getElementById('hotList').innerHTML+=timeEl;
+  }
+}
+renderHot();
+
+/* 点击遮罩关闭弹窗 */
+document.querySelectorAll('.modal-mask').forEach(m=>{
+  m.addEventListener('click',function(e){
+    if(e.target===this){this.classList.remove('show');}
+  });
+});
+</script>
+</body>
+</html>
