@@ -1394,6 +1394,10 @@ function renderBank(){
   const startIdx=(bankPage-1)*bankPageSize;
   const pageItems=items.slice(startIdx,startIdx+bankPageSize);
   list.innerHTML=pageItems.map(b=>{
+    // 提取关键词用于搜索图片
+    const kw=encodeURIComponent(b.content.substring(0,20));
+    const baiduUrl='https://image.baidu.com/search/index?tn=baiduimage&word='+kw+'+Q版+可爱';
+    const xhsUrl='https://www.xiaohongshu.com/search_result?keyword='+kw+'+Q版+可爱';
     return '<div class="insp-card" style="margin-bottom:10px">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'+
         '<span class="tag '+BANK_TAGS[b.type]+'">'+BANK_ICONS[b.type]+' '+b.type+'</span>'+
@@ -1402,6 +1406,10 @@ function renderBank(){
       '</div>'+
       '<div style="font-size:13px;line-height:1.7">'+b.content.replace(/#[0-9A-Fa-f]{6}/g,m=>'<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+m+';vertical-align:middle;margin:0 2px"></span>')+'</div>'+
       (b.note?'<div class="hint" style="margin-top:6px">📝 '+b.note+'</div>':'')+
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+        '<a href="'+baiduUrl+'" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:8px;background:var(--orange-dim);color:var(--orange);font-size:12px;text-decoration:none;border:1px solid rgba(255,126,176,.3)">🔍 百度找图</a>'+
+        '<a href="'+xhsUrl+'" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:8px;background:rgba(255,107,138,.12);color:var(--red);font-size:12px;text-decoration:none;border:1px solid rgba(255,107,138,.3)">📕 小红书找图</a>'+
+      '</div>'+
     '</div>';
   }).join('');
   // 分页控件
